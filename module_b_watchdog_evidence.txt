@@ -1,0 +1,2 @@
+[WARN] [1796311022.440000796] [vision_control_node]: Video ended: watchdog will stop vehicle
+[WARN] [1796311022.805603663] [vision_control_node]: Watchdog fired: 0.419 s since last frame

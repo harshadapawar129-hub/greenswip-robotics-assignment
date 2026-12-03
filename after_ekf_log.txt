@@ -1,0 +1,8 @@
+[INFO] [launch]: All log files can be found below /home/harshada/.ros/log/2026-12-03-13-51-31-924832-harshada-IdeaPad-Gaming-3-15IHU6-8568
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [static_transform_publisher-1]: process started with pid [8573]
+[INFO] [ekf_node-2]: process started with pid [8574]
+[static_transform_publisher-1] [INFO] [1796286092.041752798] [imu_tf]: Spinning until stopped - publishing transform
+[static_transform_publisher-1] translation: ('0.000000', '0.000000', '0.100000')
+[static_transform_publisher-1] rotation: ('0.000000', '0.000000', '0.000000', '1.000000')
+[static_transform_publisher-1] from 'base_link' to 'imu_link'

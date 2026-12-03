@@ -1,0 +1,4 @@
+[INFO] [1796284737.112844866] [tf2_echo]: Waiting for transform base_link ->  imu_link: Invalid frame ID "base_link" passed to canTransform argument target_frame - frame does not exist
+[INFO] [1796284739.082118776] [tf2_echo]: Waiting for transform base_link ->  imu_link: Invalid frame ID "imu_link" passed to canTransform argument source_frame - frame does not exist
+[INFO] [1796284740.082135494] [tf2_echo]: Waiting for transform base_link ->  imu_link: Invalid frame ID "imu_link" passed to canTransform argument source_frame - frame does not exist
+[INFO] [1796284741.082246605] [tf2_echo]: Waiting for transform base_link ->  imu_link: Invalid frame ID "imu_link" passed to canTransform argument source_frame - frame does not exist

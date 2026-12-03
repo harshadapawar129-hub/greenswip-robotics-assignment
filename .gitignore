@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+override_test.txt
+watchdog_run.txt
