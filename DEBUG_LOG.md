@@ -5,7 +5,7 @@
 - **ChatGPT:** only for GitHub setup (creating and connecting the repo).
 
 ## Initial prompt
-I gave Claude the assignment PDF and all provided resources and asked for the overall flow and the necessary points of the assignment, including whether it could be done in 2 days.
+I gave Claude the assignment PDF and all provided resources and asked for the overall flow and the necessary points of the assignment.
 
 ## Workflow
 1. Worked module by module, one step at a time.
