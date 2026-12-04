@@ -1,121 +1,84 @@
-# GreenSwip Robotics Assignment
+# GreenSwip Robotics Assignment: ROS 2 Localization, Vision Control, Nav2
 
-A ROS 2 Jazzy-based robotics assignment focused on localization, sensor fusion, vision-based robot control, and autonomous navigation.
+**Environment:** Ubuntu 24.04, ROS 2 Jazzy, RViz2. Vehicle: Ackermann, 0.8 m x 0.6 m, 1.2 m min turning radius.
+**Demo video:** <paste Google Drive link>  |  **AI workflow log:** [DEBUG_LOG.md](DEBUG_LOG.md)
 
-## Project Overview
+## Results at a glance
 
-This project explores different stages of a mobile robot autonomy pipeline, including:
+| Module | Problem | Fix | Measured result |
+|---|---|---|---|
+| A: EKF / TF | `imu_link` not in TF tree; EKF yaw stuck near 0.03 rad while x/y moved on a circle | Static TF `base_link -> imu_link`; fuse velocities only (`vx`, `vyaw`) plus IMU yaw rate; `sensor_timeout` 0.01 -> 0.2 | `imu_link` resolves; yaw grows ~0.2 rad/s |
+| B: Vision control | Starter computed the error but always published zero Twist | Deadband, P-steering, turn slowdown, `/manual_override`, watchdog | Watchdog stops at 0.419 s |
+| C: Nav2 | Blank plugins, circular footprint | RPP + SmacPlannerHybrid + rectangular footprint; 3-waypoint commander with `/pause_nav` abort | Mid-run abort confirmed on commander, server and RViz |
 
-- **Module A – EKF Localization:** Debugging and configuring sensor fusion using `robot_localization`.
-- **Module B – Vision-Based Control:** Developing a vision-guided controller with manual override and watchdog safety.
-- **Module C – Navigation:** Working with Nav2 task execution and navigation parameter configuration.
+## Run commands (each in its own terminal, after `source /opt/ros/jazzy/setup.bash`)
 
-## Modules and Debugging
-
-### Module A – EKF Localization and Sensor Fusion
-
-**Objective:** Debug the Extended Kalman Filter (EKF) configuration and improve robot localization.
-
-**Implementation:**
-- Inspected the original EKF configuration.
-- Reviewed sensor frequency, timeout, frame configuration, and TF relationships.
-- Updated the EKF parameters in `ekf_fixed.yaml`.
-- Verified localization output and transform availability.
-
-**Debugging and Verification:**
-- Compared localization output before and after configuration changes.
-- Examined EKF logs and sensor frequency.
-- Checked pose estimates and TF errors.
-- Stored before-and-after evidence for comparison.
-
-**Key files:** `ekf_buggy.yaml`, `ekf_fixed.yaml`, `localization.launch.py`, `localization.rviz`
-
-### Module B – Vision-Based Robot Control
-
-**Objective:** Implement a vision-based controller for steering a mobile robot using camera input.
-
-**Implementation:**
-- Processed video frames to estimate the target's position.
-- Calculated normalized center error.
-- Implemented proportional steering with a deadband.
-- Limited angular velocity and adjusted linear speed during turns.
-- Added manual override through `/manual_override`.
-- Implemented a watchdog to stop the robot when camera input is lost.
-
-**Debugging and Verification:**
-- Tested steering response using sample video input.
-- Verified manual override by checking that velocity commands became zero.
-- Confirmed autonomous control resumed after manual override was released.
-- Tested watchdog behaviour when video input stopped.
-- Reduced the watchdog timeout and timer interval to meet the 0.5-second stop requirement.
-
-**Key files:** `vision_control.py`, `Vision_control_starter.py`, `sample_path.mp4`, `module_b_override_evidence.txt`, `module_b_watchdog_evidence.txt`
-
-### Module C – Nav2 Integration
-
-**Objective:** Develop a navigation task using Nav2 and configure the required navigation parameters.
-
-**Current work:**
-- Nav2 task implementation in `nav2_commander_task.py`.
-- Navigation parameter configuration in `nav2_params_snippet.yaml`.
-
-**Debugging and Verification:**
-- Navigation server availability and lifecycle state.
-- Required action server and topic availability.
-- Navigation parameter validation.
-- Goal execution and result verification.
-
-*Implementation and verification status: to be updated.*
-
-## Repository Structure
-
-```text
-greenswip_assignment/
-├── ekf_buggy.yaml
-├── ekf_fixed.yaml
-├── localization.launch.py
-├── localization.rviz
-├── mock_sensors.py
-├── vision_control.py
-├── Vision_control_starter.py
-├── nav2_commander_task.py
-├── nav2_params_snippet.yaml
-├── sample_path.mp4
-├── frame_0.png
-├── frame_225.png
-├── frame_440.png
-├── frames_before.pdf
-├── frames_after.pdf
-├── before_pose.txt
-├── before_tf_error.txt
-├── after_pose.txt
-├── after_tf.txt
-├── after_hz.txt
-├── after_ekf_log.txt
-├── cmd_vel_test.txt
-├── module_b_override_evidence.txt
-├── module_b_watchdog_evidence.txt
-└── .gitignore
+### Module A: localization
+```bash
+python3 mock_sensors.py
+ros2 launch ./localization.launch.py
+rviz2 -d localization.rviz            # Fixed Frame: odom
+ros2 topic hz /odometry/filtered
+ros2 run tf2_ros tf2_echo base_link imu_link
 ```
 
-## Requirements
+### Module B: vision control
+```bash
+python3 vision_control.py
+ros2 topic echo /cmd_vel
+ros2 topic pub --once /manual_override std_msgs/msg/Bool "{data: true}"    # immediate 0.0 / 0.0
+ros2 topic pub --once /manual_override std_msgs/msg/Bool "{data: false}"   # resumes
+# Let the 15 s video end: the watchdog stops the vehicle (logs "Watchdog fired").
+```
 
-- Ubuntu 24.04
-- ROS 2 Jazzy
-- Python 3
-- `robot_localization`
-- OpenCV (for vision processing)
-- Nav2 (for navigation integration)
+### Module C: Nav2 mock mission
+```bash
+python3 mock_nav2_server.py
+ros2 run tf2_ros static_transform_publisher --frame-id map --child-frame-id odom
+rviz2          # Fixed Frame: map; add Polygon /local_costmap/published_footprint and MarkerArray /nav2_visual_markers
+python3 nav2_commander_task.py
+ros2 topic pub --once /pause_nav std_msgs/msg/Bool "{data: true}"          # aborts mid-run
+```
 
-## Approach
+## Module A: measured before vs. after
 
-Each module follows a systematic development process:
+| | Before (`ekf_buggy.yaml`) | After (`ekf_fixed.yaml`) |
+|---|---|---|
+| EKF terminal warning | None at default or debug log level | None |
+| `tf2_echo base_link imu_link` | `Invalid frame ID "imu_link" passed to canTransform argument source_frame - frame does not exist` | Translation `[0, 0, 0.100]` |
+| `/odometry/filtered` rate | 30.00 Hz (min 0.033 s, max 0.034 s) | 20.00 Hz (min 0.050 s, max 0.051 s) |
+| EKF yaw | ~0.03 rad, never follows motion | Grows ~0.2 rad/s |
+| TF tree | `frames_before.pdf` (no `imu_link`) | `frames_after.pdf` |
 
-1. Understand the expected functionality.
-2. Inspect the existing implementation and configuration.
-3. Identify errors through logs, topics, parameters, and runtime behaviour.
-4. Apply targeted corrections.
-5. Test the corrected implementation.
-6. Capture evidence and compare results.
+Notes:
+- **The rate went down on purpose.** The old 30 Hz was partly an artifact of `sensor_timeout: 0.01`, which made the filter publish a prediction every tick. With a sane timeout and a 30 Hz filter on 20 Hz sensors, I measured 19.8 Hz with 0.067 s gaps. Setting `frequency: 20.0` removed the gaps.
+- **Likely cause of the yaw error (not proven in isolation):** the mock odometry never sets an orientation quaternion, and the buggy config fused odometry pose and yaw.
+- **Trade-off:** with pose not fused, the EKF yaw starts at 0 at launch and is not aligned with the mock's own position circle. Over one lap in RViz the trail closed cleanly.
 
-The focus is on practical debugging, reliable robot behaviour, and verification rather than implementation alone.
+## Module B: design
+
+- **Error:** `(cx - w/2) / (w/2)` from the green-target centroid, range -1..+1.
+- **Deadband:** |error| < 0.05 (about 16 px) gives exactly 0.0 angular velocity. Measured: 120 consecutive `0.5, 0.0` samples with the target centered.
+- **Steering:** `angular.z = -error`, low-pass filtered, clamped to 0.8 rad/s. Sign verified: target on the left gives positive `angular.z`.
+- **Turn slowdown:** `linear = 0.5 * (1 - 0.7 * |angular| / 0.8)`, floor 10%. At full turn: 0.15 m/s.
+- **Override:** True publishes an explicit zero Twist and blocks autonomous output until False. Verified: 126 zero samples, then autonomous control resumed (`module_b_override_evidence.txt`).
+- **Watchdog:** checked every 0.02 s, timeout 0.4 s. The first version (0.5 s timeout) measured 0.519 s, which exceeded the requirement. The final measurement is **0.419 s** (`module_b_watchdog_evidence.txt`).
+
+## Module C: design and assumptions
+
+- **Controller:** Regulated Pure Pursuit, no reversing, no rotate-in-place (Ackermann).
+- **Planner:** SmacPlannerHybrid, `DUBIN`, `minimum_turning_radius: 1.2`, `allow_unknown: false`.
+- **Footprint:** `[[0.4,0.3],[0.4,-0.3],[-0.4,-0.3],[-0.4,0.3]]` replaces `robot_radius`. Assumption: 0.8 m along x, centered on the robot.
+- **Commander:** `BasicNavigator.followWaypoints()` with 3 poses in `map`: (2,0), (4,3), (1,5). Watches `/pause_nav` and calls `cancelTask()` with a logged warning. `waitUntilNav2Active()` is skipped because the mock is not a full Nav2 stack.
+- **Evidence:** `module_c_evidence.txt` (commander cancel, then server `GOAL CANCELED`).
+- **Not tested on a real Nav2 stack.** The mock server only reads the plugin names and footprint, so the tuning values are reasoned, not validated.
+
+## Changes to provided files (please read)
+
+- `mock_nav2_server.py` was patched to use a `MultiThreadedExecutor` and reentrant callback groups. The original blocks in `time.sleep()` and so the rectangle only jumped to the end, and cancel could not run mid-mission. The unmodified copy is `mock_nav2_server.orig.py`.
+- `nav2_params_snippet.orig.yaml` is the original params file.
+- The static `map -> odom` transform (identity) is an assumption so RViz has a `map` frame.
+
+## Files
+
+`ekf_buggy.yaml` / `ekf_fixed.yaml` / `localization.launch.py` / `localization.rviz` (A) | `vision_control.py` (B; `Vision_control_starter.py` is the original) | `nav2_params_snippet.yaml` / `nav2_commander_task.py` / `mock_nav2_server.py` (C) | `before_*`, `after_*`, `frames_*.pdf`, `cmd_vel_test.txt`, `module_*_evidence.txt` (measurements)
