@@ -5,3 +5,5 @@ __pycache__/
 venv/
 override_test.txt
 watchdog_run.txt
+frame_*.png
+*.gv

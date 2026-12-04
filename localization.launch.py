@@ -4,7 +4,7 @@ from launch_ros.actions import Node
 
 
 def generate_launch_description():
-    cfg = os.path.join(os.path.expanduser('~/greenswip_assignment'), 'ekf_fixed.yaml')
+    cfg = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ekf_fixed.yaml')
 
     return LaunchDescription([
         Node(

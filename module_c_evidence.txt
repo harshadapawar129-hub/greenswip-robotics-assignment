@@ -1,0 +1,11 @@
+Module C: mid-run abort test (copied from the terminals)
+
+Commander:
+[WARN] [1796372013.745505314] [basic_navigator]: /pause_nav received: aborting active navigation task
+[INFO] [1796372013.745980839] [basic_navigator]: Canceling current task.
+[WARN] [1796372013.822682530] [basic_navigator]: Mission canceled
+
+Server:
+[WARN] [1796372013.749525278] [mock_nav2_server]: GOAL CANCELED - RECOVERY TRIGGERED!
+
+RViz: the rectangle stopped mid-run, before reaching the third waypoint (1, 5).
