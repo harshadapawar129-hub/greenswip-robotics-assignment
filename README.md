@@ -1,7 +1,7 @@
 # GreenSwip Robotics Assignment: ROS 2 Localization, Vision Control, Nav2
 
 **Environment:** Ubuntu 24.04, ROS 2 Jazzy, RViz2. Vehicle: Ackermann, 0.8 m x 0.6 m, 1.2 m min turning radius.
-**Demo video:** <paste Google Drive link>  |  **AI workflow log:** [DEBUG_LOG.md](DEBUG_LOG.md)
+**Demo video:** https://drive.google.com/drive/folders/1Fg69iujrmmb3FniqKwrRZzPQ9Z5Kervz?usp=drive_link  |  **AI workflow log:** [DEBUG_LOG.md](DEBUG_LOG.md)
 
 ## Results at a glance
 
